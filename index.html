@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brüche üben</title>
+<style>
+  :root { --blau:#215f9a; --hell:#e8f0fa; --gruen:#2e7d32; --rot:#c62828; --gelb:#fff3c4; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin:0; background:#fafbfd; color:#1d2733; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { color: var(--blau); margin: 8px 0 4px; font-size: 1.7rem; }
+  p.lead { margin: 0 0 16px; color:#4a5866; }
+  .menu { display:grid; gap:10px; }
+  button { font: inherit; cursor: pointer; border-radius: 12px; border: 2px solid var(--blau); background:#fff; color: var(--blau); padding: 12px 16px; }
+  button:hover { background: var(--hell); }
+  button.voll { background: var(--blau); color:#fff; }
+  button.voll:hover { background:#1a4c7c; }
+  .typ { display:flex; justify-content:space-between; align-items:center; text-align:left; }
+  .typ small { color:#4a5866; }
+  .karte { background:#fff; border:2px solid var(--blau); border-radius:16px; padding:20px; margin-top:12px; }
+  .aufgabe-text { font-size:1.15rem; margin-bottom:14px; }
+  .anzeige { display:flex; align-items:center; gap:18px; justify-content:center; font-size:2rem; margin: 8px 0 18px; flex-wrap: wrap; }
+  .bruch { display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; margin: 0 4px; }
+  .bruch span:first-child { border-bottom: 3px solid currentColor; padding: 0 8px 2px; }
+  .ganze { margin-right:2px; }
+  .felder { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; justify-content:center; }
+  label { display:flex; flex-direction:column; font-size:.85rem; color:#4a5866; gap:4px; }
+  input { font: inherit; font-size:1.5rem; width: 5.2rem; padding:8px; border:2px solid #9bb3cc; border-radius:10px; text-align:center; }
+  input.breit { width: 8.5rem; }
+  input:focus { outline:3px solid #9cc4ee; border-color: var(--blau); }
+  .knoepfe { display:flex; gap:10px; justify-content:center; margin-top:14px; }
+  .knoepfe button { font-size:1.5rem; min-width:5.5rem; }
+  .knoepfe button.an { background: var(--blau); color:#fff; }
+  .aktionen { display:flex; gap:10px; margin-top:18px; justify-content:center; }
+  .rueck { margin-top:16px; padding:12px 14px; border-radius:12px; font-size:1.05rem; }
+  .rueck.ok { background:#e6f4e7; border:2px solid var(--gruen); color:#1b5e20; }
+  .rueck.nein { background: var(--gelb); border:2px solid #e0b100; color:#5c4a00; }
+  .kopf { display:flex; justify-content:space-between; align-items:center; }
+  .sterne { font-size:1.4rem; letter-spacing:2px; min-height:1.8rem; }
+  .klein { color:#4a5866; font-size:.9rem; }
+  .zurueck { border-color:#9bb3cc; color:#4a5866; padding:6px 12px; font-size:.9rem; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div id="start">
+    <h1>Brüche üben</h1>
+    <p class="lead">Such dir eine Übung aus. Es gibt keine Zeit und keine Noten. Fehler sind okay, du bekommst einen Hinweis und versuchst es nochmal.</p>
+    <div class="menu" id="menu"></div>
+  </div>
+
+  <div id="uebung" hidden>
+    <div class="kopf">
+      <button class="zurueck" id="zurueck">← Auswahl</button>
+      <div class="sterne" id="sterne" aria-label="Fortschritt"></div>
+    </div>
+    <div class="karte">
+      <div class="aufgabe-text" id="text"></div>
+      <div class="anzeige" id="anzeige"></div>
+      <div class="felder" id="felder"></div>
+      <div class="knoepfe" id="knoepfe"></div>
+      <div class="aktionen">
+        <button class="voll" id="pruefen">Prüfen</button>
+        <button id="weiter" hidden>Weiter</button>
+      </div>
+      <div class="rueck" id="rueck" hidden role="status" aria-live="polite"></div>
+    </div>
+    <p class="klein" id="fussnote"></p>
+  </div>
+</main>
+<script src="aufgaben.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
