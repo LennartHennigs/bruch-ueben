@@ -47,6 +47,10 @@
   .balken span { display:block; height:100%; background:var(--blau); border-radius:8px; transition:width .3s; }
   .kette { letter-spacing:2px; color:var(--blau); font-size:1.05rem; }
   .chip { display:inline-block; background:var(--gelb); border:1px solid #e0b100; color:#5c4a00; border-radius:12px; padding:1px 8px; margin:2px 2px 0 0; font-size:.8rem; }
+  .overlay { position:fixed; inset:0; background:rgba(20,40,70,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  .modal { background:#fff; border-radius:18px; padding:22px; max-width:420px; width:100%; box-shadow:0 8px 30px rgba(0,0,0,.3); }
+  .modal h2 { margin:0 0 8px; color:var(--blau); }
+  .hinweis { background:var(--gelb); border:2px solid #e0b100; color:#5c4a00; border-radius:12px; padding:10px 14px; margin:0 0 12px; }
   details.eltern { margin-top:28px; padding:12px 14px; border:1px dashed #9bb3cc; border-radius:12px; }
   details.eltern summary { cursor:pointer; color:var(--blau); }
   textarea { width:100%; font: .8rem/1.4 ui-monospace, Menlo, monospace; margin-top:10px; border:2px solid #9bb3cc; border-radius:10px; padding:8px; }
@@ -60,6 +64,7 @@
   <div id="start">
     <h1>Brüche üben</h1>
     <p class="lead">Such dir eine Übung aus. Es gibt keine Zeit und keine Noten. Fehler sind okay, du bekommst einen Hinweis und versuchst es nochmal.</p>
+    <p class="hinweis" id="menuHinweis" hidden></p>
     <div class="score" id="score" aria-label="Mein Tag"></div>
     <div class="menu" id="menu"></div>
     <details class="eltern">
@@ -98,6 +103,16 @@
     <p class="klein" id="fussnote"></p>
   </div>
 </main>
+<div class="overlay" id="pause" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitel">
+  <div class="modal">
+    <h2 id="pauseTitel">Zeit für eine Pause?</h2>
+    <p>Du übst schon <strong><span id="pauseMin">15</span> Minuten</strong>. Das war gut! Eine kurze Pause hilft beim Merken. Du kannst jederzeit weitermachen, wenn du magst.</p>
+    <div class="aktionen">
+      <button class="voll" id="pauseMachen">Pause machen</button>
+      <button id="pauseWeiter">Weiter üben</button>
+    </div>
+  </div>
+</div>
 <script src="aufgaben.js"></script>
 <script src="app.js"></script>
 </body>

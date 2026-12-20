@@ -6,9 +6,14 @@
   const KEY = "brueche-ueben-v2";
   const INTERVALL = [0, 1, 2, 4, 8, 16]; // Tage bis zur nächsten Wiederholung je Box 1..5
   const NEU_PRO_TAG = 3;
+  // Kein hartes Zeitlimit. Nach PAUSE_MIN Minuten aktivem Üben kommt ein freundlicher Hinweis (zwischen zwei Aufgaben).
+  // Einstellbar über die Adresse: ?pause=20 (Minuten), ?pause=0 schaltet den Hinweis aus.
+  const PARAMS = new URLSearchParams(location.search);
+  const PAUSE_MIN = PARAMS.has("pause") ? Math.max(0, parseFloat(PARAMS.get("pause")) || 0) : 15;
+  const NACHLAUF_MIN = 10; // danach höchstens alle 10 weiteren Minuten
 
   const TAGESZIEL = 10; // Aufgaben pro Tag; zählt das Machen, nicht das Richtigsein
-  let stand = { typen: {}, fehl: {}, karten: {}, tage: {}, score: {}, neu: { datum: "", n: 0 }, log: [] };
+  let stand = { typen: {}, fehl: {}, karten: {}, tage: {}, score: {}, pausen: {}, neu: { datum: "", n: 0 }, log: [] };
   try { stand = Object.assign(stand, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* leer starten */ }
   const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch (e) { /* privater Modus */ } };
 
@@ -16,12 +21,13 @@
   const plusTage = (datum, n) => { const d = new Date(datum + "T12:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const median = (a) => { if (!a || !a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
+  let sitzungMs = 0, naechsterHinweis = PAUSE_MIN * 60000;
   let modus = null, aufgabe = null, knopf = null, reihe = 0, wiederholen = [], gezaehlt = false, startZeit = 0, letzteAktion = 0, letzteKarte = null;
   const fehlerHeute = new Set();
 
   function aktiv() { // Nur Zeit zwischen Aktionen zählen (max. 90 s je Schritt), so zählt Pausieren nicht mit.
     const jetzt = Date.now();
-    if (letzteAktion) stand.tage[heute()] = (stand.tage[heute()] || 0) + Math.min(jetzt - letzteAktion, 90000);
+    if (letzteAktion) { const dt = Math.min(jetzt - letzteAktion, 90000); stand.tage[heute()] = (stand.tage[heute()] || 0) + dt; sitzungMs += dt; }
     letzteAktion = jetzt;
   }
 
@@ -114,7 +120,7 @@
 
   // ---------- Menü
   function menue() {
-    scoreKarte();
+    scoreKarte(); $("menuHinweis").hidden = !$("menuHinweis").textContent || $("menuHinweis").hidden;
     const m = $("menu");
     m.innerHTML = "";
     const knopfMit = (cls, titel, klein, fn, aus) => {
@@ -136,7 +142,7 @@
   }
 
   function start(m) {
-    modus = m; reihe = 0; wiederholen = []; letzteKarte = null; letzteAktion = 0; aktiv();
+    modus = m; reihe = 0; wiederholen = []; letzteKarte = null; letzteAktion = 0; sitzungMs = 0; naechsterHinweis = PAUSE_MIN * 60000; aktiv();
     $("start").hidden = true; $("uebung").hidden = false;
     $("fussnote").textContent = "Dein Fortschritt bleibt nur auf diesem Gerät gespeichert.";
     sterne(); naechste();
@@ -151,7 +157,18 @@
     speichern();
   }
 
+  function pauseHinweis() {
+    const p = stand.pausen[heute()] || (stand.pausen[heute()] = { hinweis: 0, pause: 0 });
+    p.hinweis++; speichern();
+    $("pauseMin").textContent = Math.round(sitzungMs / 60000);
+    $("pause").hidden = false;
+    $("pauseMachen").focus();
+    $("pauseMachen").onclick = () => { p.pause++; $("pause").hidden = true; speichern(); $("zurueck").click(); const m = $("menuHinweis"); m.textContent = "Gute Pause! Komm gern später wieder. ☺"; m.hidden = false; };
+    $("pauseWeiter").onclick = () => { $("pause").hidden = true; naechsterHinweis = sitzungMs + NACHLAUF_MIN * 60000; naechste(); };
+  }
+
   function naechste() {
+    if (PAUSE_MIN > 0 && sitzungMs >= naechsterHinweis && $("pause").hidden) { pauseHinweis(); return; }
     let id, opt = {};
     if (modus === "einmaleins") {
       const k = naechsteKarte();
@@ -251,7 +268,7 @@
       titel: "Auswertung Brüche üben", datum: h,
       abschnitte: [
         { h: `Tagesscore (Ziel: ${TAGESZIEL} Aufgaben pro Tag; letzte 14 Tage)`, kopf: ["Tag", "Minuten", "Aufgaben", "richtig", "Quote", "Ziel erreicht"], zeilen: tage,
-          hinweis: `Serie: ${serie()} Tage. Abzeichen: ${abzeichen().join(", ") || "noch keine"}.` },
+          hinweis: `Serie: ${serie()} Tage. Abzeichen: ${abzeichen().join(", ") || "noch keine"}. Pausen-Hinweise heute: ${(stand.pausen[h] || { hinweis: 0 }).hinweis}, davon Pause gewählt: ${(stand.pausen[h] || { pause: 0 }).pause}.` },
         { h: "Prozent-Einmaleins (Box 1 = neu/schwach, 5 = sicher; Zeit = typische Antwortzeit in Sekunden)", kopf: ["Bruch", "Box", "richtig", "falsch", "Zeit (s)", "nächste Wiederholung"], zeilen: karten,
           hinweis: offenKarten.length ? `Noch nicht begonnen: ${offenKarten.join(", ")}` : "Alle Karten begonnen." },
         { h: "Aufgabentypen", kopf: ["Typ", "richtig", "gesamt", "Quote", "offene Fehler"], zeilen: typen },
