@@ -209,6 +209,11 @@
     } else {
       box.className = "rueck nein"; box.textContent = r.hint || "Das stimmt noch nicht. Versuche es nochmal.";
       if (ersterVersuch) { zaehle(false); wiederholen.push(aufgabe.id); reihe = 0; }
+      // Eingaben leeren, damit neu eingegeben werden kann (der Hinweis bleibt stehen)
+      aufgabe.felder.forEach((f) => { $("f_" + f.id).value = ""; });
+      knopf = null; $("knoepfe").querySelectorAll("button").forEach((x) => x.classList.remove("an"));
+      const erstes = $("felder").querySelector("input");
+      if (erstes) erstes.focus();
     }
     sterne(); speichern();
   }
