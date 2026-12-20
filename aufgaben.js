@@ -192,7 +192,69 @@
     },
   };
 
-  const api = { TYPEN, ggT, kgV, num, int };
+  // Prozent-Einmaleins: einfache Brüche aus dem Kopf (Bruch <-> Prozent <-> Dezimal). Wird von der App per Karteikasten (Leitner) gesteuert.
+  const KARTEN = [
+    [1, 2, 1], [1, 4, 1], [3, 4, 1],
+    [1, 10, 2], [1, 5, 2], [2, 5, 2], [3, 5, 2], [4, 5, 2], [3, 10, 2], [7, 10, 2], [9, 10, 2],
+    [1, 3, 3], [2, 3, 3],
+    [1, 8, 4], [3, 8, 4], [5, 8, 4], [7, 8, 4],
+    [1, 20, 5], [1, 25, 5], [1, 50, 5],
+  ].map(([z, n, stufe]) => ({ z, n, stufe, key: `${z}/${n}` }));
+  const HINT = {
+    2: "Die Hälfte von 100 % sind 50 %.", 4: "Ein Viertel sind 25 % (wie 25 Cent von 1 Euro), 3 Viertel sind 75 %.",
+    5: "Ein Fünftel sind 20 %, denn 5 Fünftel ergeben 100 %.", 10: "Ein Zehntel sind 10 %.",
+    3: "Ein Drittel sind etwa 33 %, denn 3 Drittel ergeben 100 %.", 8: "Ein Achtel sind 12,5 % (ein halbes Viertel).",
+    20: "Ein Zwanzigstel sind 5 %.", 25: "Ein Fünfundzwanzigstel sind 4 %.", 50: "Ein Fünfzigstel sind 2 %.",
+  };
+  const pnum = (s) => num(String(s === undefined ? "" : s).replace("%", ""));
+  const RICHT = ["b2p", "p2b", "b2d", "d2p", "gem"];
+  TYPEN.einmaleins = {
+    name: "Prozent-Einmaleins",
+    eigen: true, // von der App separat angeboten
+    KARTEN,
+    richtungen(k) { return RICHT.filter((r) => !(k.n === 3 && r === "d2p")); },
+    neu(opt = {}) {
+      const k = opt.karte || pick(KARTEN);
+      const r = opt.richtung || pick(TYPEN.einmaleins.richtungen(k));
+      const dritt = k.n === 3, w = k.z / k.n, p = w * 100;
+      const dezTxt = String(+w.toFixed(4)).replace(".", ",");
+      const t = { karte: k.key, richtung: r, bruch: [k.z, k.n], felder: [], loesung: {} };
+      if (r === "b2p") { t.text = "Wie viel Prozent sind das?"; t.felder = [{ id: "p", label: "Prozent", dez: true }]; t.loesung = { p }; }
+      else if (r === "gem") {
+        const g = pick([1, 2, 3]);
+        t.text = "Das ist eine Zahl über 1. Wie viel Prozent ist der Bruchteil?"; t.bruch = [k.z, k.n, g];
+        t.felder = [{ id: "p", label: "Prozent des Bruchteils", dez: true }]; t.loesung = { p };
+      }
+      else if (r === "p2b") { t.text = "Schreibe als Bruch (vollständig gekürzt)."; delete t.bruch; t.dez = dritt ? "33⅓ %" : `${String(p).replace(".", ",")} %`; t.felder = [{ id: "z", label: "Zähler" }, { id: "n", label: "Nenner" }]; t.loesung = { z: k.z, n: k.n }; }
+      else if (r === "b2d") { t.text = dritt ? "Schreibe als Dezimalzahl (3 Nachkommastellen)." : "Schreibe als Dezimalzahl."; t.felder = [{ id: "d", label: "Dezimalzahl", dez: true }]; t.loesung = { d: w }; }
+      else { t.text = "Wie viel Prozent sind das?"; delete t.bruch; t.dez = dezTxt; t.felder = [{ id: "p", label: "Prozent", dez: true }]; t.loesung = { p }; }
+      t.hint = HINT[k.n];
+      return t;
+    },
+    pruefe(t, a) {
+      const [z0, n0] = [Number(t.karte.split("/")[0]), Number(t.karte.split("/")[1])];
+      const dritt = n0 === 3;
+      if (t.richtung === "p2b") {
+        const z = int(a.z), n = int(a.n);
+        if (isNaN(z) || isNaN(n) || n === 0) return { ok: false, hint: "Trage Zähler und Nenner als ganze Zahlen ein." };
+        if (z === z0 && n === n0) return { ok: true };
+        if (z * n0 === n * z0) return { ok: false, hint: `Der Wert stimmt, kürze noch weiter (Zähler und Nenner durch ${ggT(z, n)}).` };
+        return { ok: false, hint: t.hint };
+      }
+      if (t.richtung === "b2d") {
+        const d = num(a.d);
+        if (isNaN(d)) return { ok: false, hint: "Schreibe eine Zahl mit Komma, zum Beispiel 0,75." };
+        if (Math.abs(d - z0 / n0) < (dritt ? 0.004 : 1e-9)) return { ok: true };
+        return { ok: false, hint: t.hint };
+      }
+      const p = pnum(a.p);
+      if (isNaN(p)) return { ok: false, hint: "Schreibe die Prozentzahl, zum Beispiel 75." };
+      if (Math.abs(p - (z0 / n0) * 100) <= (dritt ? 0.8 : 1e-6)) return { ok: true };
+      return { ok: false, hint: t.hint };
+    },
+  };
+
+  const api = { TYPEN, KARTEN, ggT, kgV, num, int };
   if (typeof module !== "undefined") module.exports = api;
   else root.Aufgaben = api;
 })(typeof window !== "undefined" ? window : globalThis);

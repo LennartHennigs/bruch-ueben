@@ -18,6 +18,7 @@
   button.voll:hover { background:#1a4c7c; }
   .typ { display:flex; justify-content:space-between; align-items:center; text-align:left; }
   .typ small { color:#4a5866; }
+  .typ.voll small { color:#dbe8f7; }
   .karte { background:#fff; border:2px solid var(--blau); border-radius:16px; padding:20px; margin-top:12px; }
   .aufgabe-text { font-size:1.15rem; margin-bottom:14px; }
   .anzeige { display:flex; align-items:center; gap:18px; justify-content:center; font-size:2rem; margin: 8px 0 18px; flex-wrap: wrap; }
@@ -40,6 +41,11 @@
   .sterne { font-size:1.4rem; letter-spacing:2px; min-height:1.8rem; }
   .klein { color:#4a5866; font-size:.9rem; }
   .zurueck { border-color:#9bb3cc; color:#4a5866; padding:6px 12px; font-size:.9rem; }
+  details.eltern { margin-top:28px; padding:12px 14px; border:1px dashed #9bb3cc; border-radius:12px; }
+  details.eltern summary { cursor:pointer; color:var(--blau); }
+  textarea { width:100%; font: .8rem/1.4 ui-monospace, Menlo, monospace; margin-top:10px; border:2px solid #9bb3cc; border-radius:10px; padding:8px; }
+  .aktionen { flex-wrap: wrap; }
+  button:disabled { opacity:.5; cursor:default; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -49,6 +55,21 @@
     <h1>Brüche üben</h1>
     <p class="lead">Such dir eine Übung aus. Es gibt keine Zeit und keine Noten. Fehler sind okay, du bekommst einen Hinweis und versuchst es nochmal.</p>
     <div class="menu" id="menu"></div>
+    <details class="eltern">
+      <summary>Für Eltern: Auswertung erstellen und teilen</summary>
+      <p class="klein">Fasst zusammen, was geübt wurde, wo Fehler liegen und wie viele Minuten es waren. Nichts wird gesendet, bis ihr die Datei selbst teilt.</p>
+      <button id="expErzeugen">Auswertung erstellen</button>
+      <div id="expBox" hidden>
+        <textarea id="exp" readonly rows="14"></textarea>
+        <div class="aktionen">
+          <button id="expKopieren">Kopieren</button>
+          <button id="expMd">Als .md speichern</button>
+          <button id="expHtml">Als .html speichern</button>
+          <button id="expTeilen" hidden>Teilen …</button>
+        </div>
+        <p class="klein" id="expInfo"></p>
+      </div>
+    </details>
   </div>
 
   <div id="uebung" hidden>
