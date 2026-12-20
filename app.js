@@ -7,7 +7,8 @@
   const INTERVALL = [0, 1, 2, 4, 8, 16]; // Tage bis zur nächsten Wiederholung je Box 1..5
   const NEU_PRO_TAG = 3;
 
-  let stand = { typen: {}, fehl: {}, karten: {}, tage: {}, neu: { datum: "", n: 0 }, log: [] };
+  const TAGESZIEL = 10; // Aufgaben pro Tag; zählt das Machen, nicht das Richtigsein
+  let stand = { typen: {}, fehl: {}, karten: {}, tage: {}, score: {}, neu: { datum: "", n: 0 }, log: [] };
   try { stand = Object.assign(stand, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* leer starten */ }
   const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch (e) { /* privater Modus */ } };
 
@@ -67,8 +68,53 @@
     return n === 3 ? `${z}/${n} ≈ ${Math.round(w * 100)} % ≈ 0,${z === 1 ? "333" : "667"}…` : `${z}/${n} = ${String(+(w * 100).toFixed(1)).replace(".", ",")} % = ${String(+w.toFixed(4)).replace(".", ",")}`;
   };
 
+  // ---------- Tagesscore und kleine Belohnungen (nur Gewinne, nichts geht verloren)
+  const diffTage = (a, b) => Math.round((new Date(a + "T12:00:00") - new Date(b + "T12:00:00")) / 86400000);
+  function serie() { // Tage mit erreichtem Ziel; ein freier Tag in Folge unterbricht nicht
+    const tage = Object.keys(stand.score).filter((d) => stand.score[d].n >= TAGESZIEL).sort();
+    let s = 0, prev = null;
+    for (let i = tage.length - 1; i >= 0; i--) {
+      if (prev === null) { if (diffTage(heute(), tage[i]) > 2) break; s = 1; }
+      else if (diffTage(prev, tage[i]) <= 2) s++; else break;
+      prev = tage[i];
+    }
+    return s;
+  }
+  function abzeichen() {
+    const sicher = (k, b) => stand.karten[k] && stand.karten[k].box >= b;
+    const richtig = Object.values(stand.score).reduce((a, s) => a + s.ok, 0);
+    const zieltage = Object.values(stand.score).filter((s) => s.n >= TAGESZIEL).length;
+    const liste = [
+      [richtig >= 1, "Erste richtige Aufgabe"], [richtig >= 50, "50 richtige Aufgaben"], [richtig >= 100, "100 richtige Aufgaben"],
+      [zieltage >= 1, "Tagesziel geschafft"], [zieltage >= 3, "3 Tage Ziel"], [zieltage >= 5, "5 Tage Ziel"],
+      [sicher("1/2", 3) && sicher("1/4", 3) && sicher("3/4", 3), "Halbe und Viertel sitzen"],
+      [sicher("1/3", 3) && sicher("2/3", 3), "Drittel sitzen"],
+      [KARTEN.filter((k) => sicher(k.key, 4)).length >= 10, "10 Karten sicher"],
+    ];
+    return liste.filter((x) => x[0]).map((x) => x[1]);
+  }
+  function scoreKarte() {
+    const sc = stand.score[heute()] || { n: 0, ok: 0 };
+    const sicher = KARTEN.filter((k) => stand.karten[k.key] && stand.karten[k.key].box >= 4).length;
+    let kette = "";
+    for (let i = 13; i >= 0; i--) {
+      const d = plusTage(heute(), -i), s = stand.score[d];
+      kette += s && s.n >= TAGESZIEL ? "★" : s && s.n ? "☆" : "·";
+    }
+    const sr = serie(), ab = abzeichen();
+    const el = $("score");
+    el.textContent = "";
+    const zeile = (html) => { const d = document.createElement("div"); d.className = "zeile"; d.innerHTML = html; el.appendChild(d); };
+    zeile(`<strong>Heute</strong>: ${sc.n} Aufgaben, ${sc.ok} richtig`);
+    zeile(`<div class="balken"><span style="width:${Math.min(100, Math.round(100 * sc.n / TAGESZIEL))}%"></span></div><small>Tagesziel: ${TAGESZIEL} Aufgaben ${sc.n >= TAGESZIEL ? "★ geschafft!" : ""}</small>`);
+    zeile(`<small>Meine Sternenkette (14 Tage): <span class="kette">${kette}</span>${sr > 1 ? ` · Serie: ${sr} Tage` : ""}</small>`);
+    zeile(`<small>Prozent-Einmaleins: <strong>${sicher}</strong> von ${KARTEN.length} Karten sicher</small>`);
+    if (ab.length) zeile(`<small>Abzeichen: ${ab.map((x) => `<span class="chip">${x}</span>`).join(" ")}</small>`);
+  }
+
   // ---------- Menü
   function menue() {
+    scoreKarte();
     const m = $("menu");
     m.innerHTML = "";
     const knopfMit = (cls, titel, klein, fn, aus) => {
@@ -169,6 +215,8 @@
 
   function zaehle(ok) {
     gezaehlt = true;
+    const sc = stand.score[heute()] || (stand.score[heute()] = { n: 0, ok: 0 });
+    sc.n++; if (ok) sc.ok++;
     const s = stand.typen[aufgabe.id] || (stand.typen[aufgabe.id] = { ok: 0, ges: 0 });
     s.ges++; if (ok) s.ok++;
     if (aufgabe.karte) { kartenErgebnis(aufgabe.karte, ok, Date.now() - startZeit); stand.karten[aufgabe.karte].richt = aufgabe.richtung; }
@@ -179,7 +227,8 @@
   // ---------- Auswertung für Eltern (Markdown/HTML), zum Teilen
   function auswertung() {
     const h = heute();
-    const tage = Object.entries(stand.tage).sort().slice(-14).map(([d, ms]) => [d, Math.round(ms / 60000 * 10) / 10]);
+    const alleTage = [...new Set([...Object.keys(stand.tage), ...Object.keys(stand.score)])].sort().slice(-14);
+    const tage = alleTage.map((d) => { const s = stand.score[d] || { n: 0, ok: 0 }; return [d, Math.round((stand.tage[d] || 0) / 6000) / 10, s.n, s.ok, s.n ? Math.round(100 * s.ok / s.n) + " %" : "–", s.n >= TAGESZIEL ? "ja" : "nein"]; });
     const karten = KARTEN.filter((k) => stand.karten[k.key]).map((k) => {
       const c = stand.karten[k.key], med = median(c.ms);
       return [k.key, c.box, c.ok, c.fehl, med ? Math.round(med / 100) / 10 : "–", c.faellig];
@@ -192,7 +241,8 @@
     return {
       titel: "Auswertung Brüche üben", datum: h,
       abschnitte: [
-        { h: "Zeit in der App (Minuten pro Tag, letzte 14 Tage)", kopf: ["Tag", "Minuten"], zeilen: tage },
+        { h: `Tagesscore (Ziel: ${TAGESZIEL} Aufgaben pro Tag; letzte 14 Tage)`, kopf: ["Tag", "Minuten", "Aufgaben", "richtig", "Quote", "Ziel erreicht"], zeilen: tage,
+          hinweis: `Serie: ${serie()} Tage. Abzeichen: ${abzeichen().join(", ") || "noch keine"}.` },
         { h: "Prozent-Einmaleins (Box 1 = neu/schwach, 5 = sicher; Zeit = typische Antwortzeit in Sekunden)", kopf: ["Bruch", "Box", "richtig", "falsch", "Zeit (s)", "nächste Wiederholung"], zeilen: karten,
           hinweis: offenKarten.length ? `Noch nicht begonnen: ${offenKarten.join(", ")}` : "Alle Karten begonnen." },
         { h: "Aufgabentypen", kopf: ["Typ", "richtig", "gesamt", "Quote", "offene Fehler"], zeilen: typen },
