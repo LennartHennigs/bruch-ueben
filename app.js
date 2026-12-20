@@ -203,7 +203,11 @@
     box.hidden = false;
     const ersterVersuch = !gezaehlt;
     if (r.ok) {
-      box.className = "rueck ok"; box.textContent = "Richtig! Gut gemacht." + (aufgabe.karte ? " " + fakt(aufgabe.karte) : "");
+      const antwort = aufgabe.felder.map((f) => $("f_" + f.id).value.trim()).filter(Boolean).join(" / ") + (knopf ? " " + knopf : "");
+      box.className = "rueck ok"; box.textContent = "Richtig! Gut gemacht." + (antwort ? ` (Deine Antwort: ${antwort.trim()})` : "") + (aufgabe.karte ? " " + fakt(aufgabe.karte) : "");
+      // Felder pro Karte leeren; die Antwort steht oben in der Rückmeldung
+      aufgabe.felder.forEach((f) => { $("f_" + f.id).value = ""; });
+      $("knoepfe").querySelectorAll("button").forEach((x) => x.classList.remove("an"));
       if (ersterVersuch) { zaehle(true); reihe = Math.min(reihe + 1, 5); }
       $("weiter").hidden = false; $("pruefen").hidden = true; $("weiter").focus();
     } else {
